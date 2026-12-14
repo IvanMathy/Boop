@@ -15,16 +15,41 @@
 function convertToQuery(obj, prefix) {
 	let queryParts = []
 
-	for (param in obj) {
-		if (obj.hasOwnProperty(param)) {
-			let key = prefix ? prefix + "[]" : param;
+	if (Array.isArray(obj)) {
+		for (let index = 0; index < obj.length; index++) {
+			let element = obj[index];
+
+			if (element !== null && typeof element === "object") {
+				let key = prefix !== undefined ? prefix + "[" + index + "]" : "[" + index + "]";
+				let nested = convertToQuery(element, key);
+				if (nested) {
+					queryParts.push(nested);
+				}
+			} else {
+				let key = prefix !== undefined ? prefix + "[]" : "[]";
+				let value = element === null ? "" : encodeURIComponent(String(element));
+				queryParts.push(key + "=" + value);
+			}
+		}
+
+		return queryParts.join("&");
+	}
+
+	for (let param in obj) {
+		if (Object.prototype.hasOwnProperty.call(obj, param)) {
+			let encodedParam = encodeURIComponent(param);
+			let key = prefix !== undefined ? prefix + "[" + encodedParam + "]" : encodedParam;
 			let value = obj[param];
 
-			queryParts.push(
-				(value !== null && typeof value === "object") ?
-				convertToQuery(value, key) :
-					key + "=" + value
-			);
+			if (value !== null && typeof value === "object") {
+				let nested = convertToQuery(value, key);
+				if (nested) {
+					queryParts.push(nested);
+				}
+			} else {
+				let encodedValue = value === null ? "" : encodeURIComponent(String(value));
+				queryParts.push(key + "=" + encodedValue);
+			}
 		}
 	}
 
@@ -34,7 +59,14 @@ function convertToQuery(obj, prefix) {
 function main(input)
 {
     try {
-		input.text = convertToQuery(JSON.parse(input.text));
+		let parsed = JSON.parse(input.text);
+
+		if (parsed === null || typeof parsed !== "object" || Array.isArray(parsed)) {
+			input.postError("Unable to convert JSON to URL params");
+			return;
+		}
+
+		input.text = convertToQuery(parsed);
     } catch (error) {
         input.postError("Unable to convert JSON to URL params")
     }
