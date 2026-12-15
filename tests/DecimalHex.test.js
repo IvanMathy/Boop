@@ -28,84 +28,60 @@ function run(main, input) {
   return state.text;
 }
 
+// Each case is [name, input, expected]. Generate one test per case so the
+// assertions stay individual while the repetitive boilerplate is shared.
+function defineCases(label, main, cases) {
+  for (const [name, input, expected] of cases) {
+    test(`${label}: ${name}`, () => {
+      assert.strictEqual(run(main, input), expected);
+    });
+  }
+}
+
 // --- Decimal to Hex ---
 
-test("DecimalToHex: large integer beyond MAX_SAFE_INTEGER (…655)", () => {
-  assert.strictEqual(
-    run(decimalToHex, "120222480553230655"),
-    "1AB1DB58764413F"
-  );
-});
+const decimalToHexCases = [
+  [
+    "large integer beyond MAX_SAFE_INTEGER (…655)",
+    "120222480553230655",
+    "1AB1DB58764413F",
+  ],
+  [
+    "large integer beyond MAX_SAFE_INTEGER (…660) does not collide with …655",
+    "120222480553230660",
+    "1AB1DB587644144",
+  ],
+  ["255 -> FF", "255", "FF"],
+  ["-255 -> -FF", "-255", "-FF"],
+  ["non-numeric line passes through unchanged", "hello", "hello"],
+  ["multi-line input", "255\n16\nhello", "FF\n10\nhello"],
+  ["empty line stays empty", "255\n\n16", "FF\n\n10"],
+  ["empty input stays empty", "", ""],
+];
 
-test("DecimalToHex: large integer beyond MAX_SAFE_INTEGER (…660) does not collide with …655", () => {
-  assert.strictEqual(
-    run(decimalToHex, "120222480553230660"),
-    "1AB1DB587644144"
-  );
-});
-
-test("DecimalToHex: 255 -> FF", () => {
-  assert.strictEqual(run(decimalToHex, "255"), "FF");
-});
-
-test("DecimalToHex: -255 -> -FF", () => {
-  assert.strictEqual(run(decimalToHex, "-255"), "-FF");
-});
-
-test("DecimalToHex: non-numeric line passes through unchanged", () => {
-  assert.strictEqual(run(decimalToHex, "hello"), "hello");
-});
-
-test("DecimalToHex: multi-line input", () => {
-  assert.strictEqual(run(decimalToHex, "255\n16\nhello"), "FF\n10\nhello");
-});
-
-test("DecimalToHex: empty line stays empty", () => {
-  assert.strictEqual(run(decimalToHex, "255\n\n16"), "FF\n\n10");
-  assert.strictEqual(run(decimalToHex, ""), "");
-});
+defineCases("DecimalToHex", decimalToHex, decimalToHexCases);
 
 // --- Hex to Decimal ---
 
-test("HexToDecimal: large hex value beyond MAX_SAFE_INTEGER", () => {
-  assert.strictEqual(
-    run(hexToDecimal, "1ab1db58764413f"),
-    "120222480553230655"
-  );
-});
+const hexToDecimalCases = [
+  [
+    "large hex value beyond MAX_SAFE_INTEGER",
+    "1ab1db58764413f",
+    "120222480553230655",
+  ],
+  [
+    "large uppercase hex value beyond MAX_SAFE_INTEGER",
+    "1AB1DB587644144",
+    "120222480553230660",
+  ],
+  ["FF -> 255", "FF", "255"],
+  ["0xFF -> 255", "0xFF", "255"],
+  ["-FF -> -255", "-FF", "-255"],
+  ["-0xFF -> -255", "-0xFF", "-255"],
+  ["non-hex line passes through unchanged", "hello", "hello"],
+  ["multi-line input", "FF\n10\nhello", "255\n16\nhello"],
+  ["empty line stays empty", "FF\n\n10", "255\n\n16"],
+  ["empty input stays empty", "", ""],
+];
 
-test("HexToDecimal: large uppercase hex value beyond MAX_SAFE_INTEGER", () => {
-  assert.strictEqual(
-    run(hexToDecimal, "1AB1DB587644144"),
-    "120222480553230660"
-  );
-});
-
-test("HexToDecimal: FF -> 255", () => {
-  assert.strictEqual(run(hexToDecimal, "FF"), "255");
-});
-
-test("HexToDecimal: 0xFF -> 255", () => {
-  assert.strictEqual(run(hexToDecimal, "0xFF"), "255");
-});
-
-test("HexToDecimal: -FF -> -255", () => {
-  assert.strictEqual(run(hexToDecimal, "-FF"), "-255");
-});
-
-test("HexToDecimal: -0xFF -> -255", () => {
-  assert.strictEqual(run(hexToDecimal, "-0xFF"), "-255");
-});
-
-test("HexToDecimal: non-hex line passes through unchanged", () => {
-  assert.strictEqual(run(hexToDecimal, "hello"), "hello");
-});
-
-test("HexToDecimal: multi-line input", () => {
-  assert.strictEqual(run(hexToDecimal, "FF\n10\nhello"), "255\n16\nhello");
-});
-
-test("HexToDecimal: empty line stays empty", () => {
-  assert.strictEqual(run(hexToDecimal, "FF\n\n10"), "255\n\n16");
-  assert.strictEqual(run(hexToDecimal, ""), "");
-});
+defineCases("HexToDecimal", hexToDecimal, hexToDecimalCases);
