@@ -17,7 +17,15 @@ function main(state) {
   for (const index in lines) {
     var text = lines[index].trim();
 
-    if (isNaN(text)) {
+    if (text === "") {
+      result += "";
+    } else if (/^[+-]?[0-9]+$/.test(text)) {
+      if (typeof BigInt !== "undefined") {
+        result += BigInt(text).toString(16).toUpperCase();
+      } else {
+        result += parseInt(text, 10).toString(16).toUpperCase();
+      }
+    } else if (isNaN(text)) {
       result += text;
     } else {
       result += parseInt(text).toString(16).toUpperCase();
